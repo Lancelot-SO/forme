@@ -1,26 +1,465 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Palette */
+  --color-wine: #390303;
+  --color-umber: #2a1206;
+  --color-ivory: #f9f6ee;
+  --color-linen: #f1eadf;
+  --color-sand: #efe0c6;
+  --color-cream: #eadccb;
+  --color-line: #e3d6bf;
+  --color-bronze: #7f5423;
+  --color-taupe: #6b5a4a;
+  --color-ink: #1b1b1b;
+
+  /* Type */
+  --font-serif: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-outfit), system-ui, sans-serif;
+
+  /* Page gutters and header height: values live in :root below so they can change per breakpoint */
+  --spacing-gutter: var(--gutter);
+  --spacing-gutter-wide: var(--gutter-wide);
+  --spacing-header: var(--header-h);
 }
 
-@media (prefers-color-scheme: dark) {
+/* Mobile (design frame 393px, below 768px): 24px gutters, 64px header.
+   Tablet (design frame 834px, 768px to 1023px): 48px gutters, 80px header.
+   Desktop (design frame 1728px): 88px / 120px gutters, 112px header. */
+:root {
+  --gutter: clamp(16px, 6.1vw, 24px);
+  --gutter-wide: clamp(16px, 6.1vw, 24px);
+  --header-h: 64px;
+}
+
+@media (min-width: 48rem) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --gutter: 48px;
+    --gutter-wide: 48px;
+    --header-h: 80px;
   }
 }
 
+@media (min-width: 64rem) {
+  :root {
+    --gutter: clamp(48px, 5.1vw, 88px);
+    --gutter-wide: clamp(48px, 6.95vw, 120px);
+    --header-h: clamp(80px, 6.5vw, 112px);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-h);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ivory);
+  color: var(--color-wine);
+  font-family: var(--font-sans);
+}
+
+/* Small uppercase label used across the site */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  text-transform: uppercase;
+  line-height: normal;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Entrance (Home, first visit of a session): a wall with a keyhole that opens
+   onto the hero. Hidden unless the inline script in <Entrance /> sets
+   data-entrance on <html>, so returning visitors never see a flash of it.
+   --u is one design pixel of the 1728x1117 frame, scaled to the viewport.
+--------------------------------------------------------------------------- */
+.entrance {
+  /* Desktop frame 1728x1117: words either side of the keyhole */
+  --u: min(0.0895svh, 0.068vw);
+  --kw: 280;
+  --kh: 448;
+  --ky: 300;
+  --kw1: 900;
+  --kh1: 1440;
+  --ky1: -120;
+  --kw2: 5200;
+  --kh2: 8320;
+  --ky2: -1782;
+  --rw: 462;
+  --rh: 468.5;
+  display: none;
+}
+
+@media (max-width: 63.99rem) {
+  /* Tablet frame 834x1194: words stacked above and below the keyhole */
+  .entrance {
+    --u: min(0.08375svh, 0.1199vw);
+    --kw: 220;
+    --kh: 352;
+    --ky: 340;
+    --kw1: 707;
+    --kh1: 1131;
+    --ky1: 74;
+    --kw2: 4086;
+    --kh2: 6537;
+    --ky2: -1400;
+    --rw: 363;
+    --rh: 368;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  /* Mobile frame 393x852 */
+  .entrance {
+    --u: min(0.11737svh, 0.25445vw);
+    --kw: 150;
+    --kh: 240;
+    --ky: 260;
+    --kw1: 300;
+    --kh1: 480;
+    --ky1: 110;
+    --kw2: 1400;
+    --kh2: 2240;
+    --ky2: -204;
+    --rw: 247.5;
+    --rh: 251;
+  }
+}
+
+html[data-entrance="wall"],
+html[data-entrance="opening"] {
+  overflow: hidden;
+}
+
+html[data-entrance="wall"] .entrance,
+html[data-entrance="opening"] .entrance,
+html[data-entrance="arrived"] .entrance {
+  display: block;
+}
+
+.entrance-wall {
+  mask-image: url("/icons/keyhole.svg"), linear-gradient(#000, #000);
+  mask-repeat: no-repeat;
+  mask-composite: exclude;
+  mask-size:
+    calc(var(--kw) * var(--u)) calc(var(--kh) * var(--u)),
+    100% 100%;
+  mask-position:
+    calc(50vw - var(--kw) * var(--u) / 2) calc(var(--ky) * var(--u)),
+    0 0;
+}
+
+.entrance-reception {
+  top: calc(var(--ky) * var(--u));
+  left: calc(50vw - var(--rw) * var(--u) / 2);
+  width: calc(var(--rw) * var(--u));
+  height: calc(var(--rh) * var(--u));
+}
+
+.entrance-line {
+  position: absolute;
+  top: calc(424 * var(--u));
+  font-size: calc(150 * var(--u));
+  line-height: normal;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.entrance-line-l {
+  right: calc(50vw + 200 * var(--u));
+}
+
+.entrance-line-r {
+  left: calc(50vw + 200 * var(--u));
+}
+
+.entrance-hint {
+  bottom: calc(49 * var(--u));
+}
+
+@media (max-width: 63.99rem) {
+  .entrance-line {
+    right: 0;
+    left: 0;
+    font-size: calc(104 * var(--u));
+    text-align: center;
+  }
+
+  .entrance-line-l {
+    top: calc(180 * var(--u));
+  }
+
+  .entrance-line-r {
+    top: calc(740 * var(--u));
+  }
+
+  .entrance-hint {
+    bottom: calc(90 * var(--u));
+  }
+
+  .entrance-hint-line {
+    display: none;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .entrance-line {
+    font-size: calc(60 * var(--u));
+    letter-spacing: -0.02em;
+  }
+
+  .entrance-line-l {
+    top: calc(150 * var(--u));
+  }
+
+  .entrance-line-r {
+    top: calc(540 * var(--u));
+  }
+
+  .entrance-hint {
+    bottom: calc(78 * var(--u));
+  }
+}
+
+html[data-entrance="opening"] .entrance-wall,
+html[data-entrance="arrived"] .entrance-wall {
+  animation: entrance-keyhole 1.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+html[data-entrance="opening"] .entrance-reception,
+html[data-entrance="arrived"] .entrance-reception {
+  animation: entrance-reception 1.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+html[data-entrance="opening"] .entrance-words,
+html[data-entrance="arrived"] .entrance-words {
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+}
+
+html[data-entrance="arrived"] .entrance {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s ease-out;
+}
+
+/* Hero content waits behind the wall, then rises into place. */
+html[data-entrance="wall"] .hero-rise,
+html[data-entrance="opening"] .hero-rise {
+  opacity: 0;
+}
+
+html[data-entrance="arrived"] .hero-rise {
+  animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes entrance-keyhole {
+  0% {
+    mask-size:
+      calc(var(--kw) * var(--u)) calc(var(--kh) * var(--u)),
+      100% 100%;
+    mask-position:
+      calc(50vw - var(--kw) * var(--u) / 2) calc(var(--ky) * var(--u)),
+      0 0;
+  }
+  45% {
+    mask-size:
+      calc(var(--kw1) * var(--u)) calc(var(--kh1) * var(--u)),
+      100% 100%;
+    mask-position:
+      calc(50vw - var(--kw1) * var(--u) / 2) calc(var(--ky1) * var(--u)),
+      0 0;
+  }
+  100% {
+    mask-size:
+      calc(var(--kw2) * var(--u)) calc(var(--kh2) * var(--u)),
+      100% 100%;
+    mask-position:
+      calc(50vw - var(--kw2) * var(--u) / 2) calc(var(--ky2) * var(--u)),
+      0 0;
+  }
+}
+
+@keyframes entrance-reception {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  45% {
+    transform: translateY(calc(258.5 * var(--u))) scale(3.896);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(calc(353 * var(--u))) scale(4.675);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion. Everything here is switched off for visitors who ask for reduced
+   motion. Scroll reveals live in <Motion /> (JavaScript); the rest is here.
+--------------------------------------------------------------------------- */
+:root {
+  --ease-out: cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Page headline, and each page as it arrives. */
+  main h1 {
+    animation: mo-head 1.4s var(--ease-out) 0.15s backwards;
+  }
+
+  .page-enter {
+    animation: mo-fade 0.7s ease-out backwards;
+  }
+
+  /* The Home entrance wall must be solid from the first frame. */
+  html[data-entrance] .page-enter {
+    animation: none;
+  }
+
+  /* Hero photograph: settles from a slow zoom, then drifts as the page scrolls. */
+  .page-enter > section:first-of-type > :is(img, picture, div.pointer-events-none):first-child {
+    scale: 1.1;
+    animation: mo-settle 2.8s var(--ease-out) backwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    .page-enter > section:first-of-type > :is(img, picture, div.pointer-events-none):first-child {
+      animation:
+        mo-settle 2.8s var(--ease-out) backwards,
+        mo-drift linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0 100vh;
+    }
+
+    /* Reading progress, drawn along the bottom edge of the header. */
+    .scroll-progress {
+      animation: mo-progress linear both;
+      animation-timeline: scroll(root);
+    }
+
+    /* The footer wordmark rises out of the floor as the footer arrives. */
+    .footer-word {
+      animation: mo-word linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+
+  /* Full-screen menu: opens from the menu button, links follow one by one. */
+  #site-menu {
+    animation: mo-menu 0.8s var(--ease-out) backwards;
+  }
+
+  #site-menu nav > *,
+  #site-menu > div:last-child > * {
+    animation: mo-up 0.9s var(--ease-out) backwards;
+  }
+
+  #site-menu nav > :nth-child(1) { animation-delay: 0.18s; }
+  #site-menu nav > :nth-child(2) { animation-delay: 0.25s; }
+  #site-menu nav > :nth-child(3) { animation-delay: 0.32s; }
+  #site-menu nav > :nth-child(4) { animation-delay: 0.39s; }
+  #site-menu nav > :nth-child(5) { animation-delay: 0.5s; }
+  #site-menu > div:last-child > :nth-child(1) { animation-delay: 0.58s; }
+  #site-menu > div:last-child > :nth-child(2) { animation-delay: 0.66s; }
+
+  /* Room cards and other framed links: the picture eases closer on hover. */
+  @media (hover: hover) {
+    main a:is(.overflow-clip, .overflow-hidden) img {
+      transition: scale 1.6s var(--ease-out);
+    }
+
+    main a:is(.overflow-clip, .overflow-hidden):hover img {
+      scale: 1.05;
+    }
+  }
+}
+
+.scroll-progress {
+  scale: 0 1;
+  transform-origin: 0 50%;
+}
+
+@keyframes mo-up {
+  from {
+    opacity: 0;
+    translate: 0 32px;
+  }
+}
+
+@keyframes mo-head {
+  from {
+    opacity: 0;
+    translate: 0 0.45em;
+    clip-path: inset(0 -0.2em 100% -0.2em);
+  }
+  to {
+    clip-path: inset(-0.3em -0.2em -0.35em -0.2em);
+  }
+}
+
+@keyframes mo-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mo-settle {
+  from {
+    scale: 1.22;
+  }
+}
+
+@keyframes mo-drift {
+  to {
+    translate: 0 4.5%;
+  }
+}
+
+@keyframes mo-progress {
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes mo-word {
+  from {
+    opacity: 0.2;
+    translate: 0 38%;
+  }
+}
+
+@keyframes mo-menu {
+  from {
+    clip-path: circle(0 at calc(100% - var(--gutter) - 14px) calc(var(--header-h) / 2));
+  }
+  to {
+    clip-path: circle(150vmax at calc(100% - var(--gutter) - 14px) calc(var(--header-h) / 2));
+  }
 }
