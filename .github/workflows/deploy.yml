@@ -42,10 +42,13 @@ jobs:
         run: |
           cp -r public .next/standalone/
           cp -r .next/static .next/standalone/.next/
+          # Ship the runner's Node runtime without changing the shared VPS installation.
+          install -m 0755 "$(node -p 'process.execPath')" .next/standalone/node
+          test "$(.next/standalone/node --version)" = "$(node --version)"
           rm -f .next/standalone/.env .next/standalone/.env.*
           test -s .next/standalone/server.js
           test -s .next/standalone/.next/BUILD_ID
-          tar -C .next/standalone -czf release.tgz .
+          tar -C .next/standalone --exclude='./.next/cache' -czf release.tgz .
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -88,8 +91,11 @@ jobs:
           set -euo pipefail
           cd "$APP_DIR/releases/$RELEASE"
           tar -xzf release.tgz
-          test -s server.js && test -s .next/BUILD_ID || exit 1
+          test -x node && test -s server.js && test -s .next/BUILD_ID || exit 1
           rm release.tgz
+          # systemd owns the writable cache. The app can only read release files.
+          chmod -R g+rX .
+          ln -s /var/cache/forme-wellness .next/cache
           previous=$(readlink -e "$APP_DIR/current" || true)
           activate() {
             ln -sfn "$1" "$APP_DIR/current.tmp" &&
