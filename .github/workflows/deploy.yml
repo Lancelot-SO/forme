@@ -1,0 +1,139 @@
+name: CI / Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  APP_DIR: /var/www/production/FORME-Wellness-Club
+  SERVICE: forme-wellness.service
+  HEALTH_URL: https://forme-wellness.artfricastudio.com
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+      # Standalone output does not include public/ or .next/static by default.
+      - name: Assemble release
+        run: |
+          cp -r public .next/standalone/
+          cp -r .next/static .next/standalone/.next/
+          rm -f .next/standalone/.env .next/standalone/.env.*
+          test -s .next/standalone/server.js
+          test -s .next/standalone/.next/BUILD_ID
+          tar -C .next/standalone -czf release.tgz .
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release.tgz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+
+      - name: Configure SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          printf '%s\n' "${DEPLOY_KEY:?}" > "$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "${KNOWN_HOSTS:?}" > "$RUNNER_TEMP/known_hosts"
+
+      - name: Upload and activate release
+        env:
+          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+          RELEASE: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          opts=(-i "$RUNNER_TEMP/deploy_key" -o "UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+                -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes
+                -o UpdateHostKeys=no -o ConnectTimeout=10)
+          ssh "${opts[@]}" "$TARGET" "mkdir $APP_DIR/releases/$RELEASE"
+          scp "${opts[@]}" release.tgz "$TARGET:$APP_DIR/releases/$RELEASE/release.tgz"
+          ssh "${opts[@]}" "$TARGET" "APP_DIR=$APP_DIR RELEASE=$RELEASE SERVICE=$SERVICE HEALTH_URL=$HEALTH_URL bash -s" <<'EOF'
+          set -euo pipefail
+          cd "$APP_DIR/releases/$RELEASE"
+          tar -xzf release.tgz
+          test -s server.js && test -s .next/BUILD_ID || exit 1
+          rm release.tgz
+          previous=$(readlink -e "$APP_DIR/current" || true)
+          activate() {
+            ln -sfn "$1" "$APP_DIR/current.tmp" &&
+              mv -Tf "$APP_DIR/current.tmp" "$APP_DIR/current" &&
+              sudo -n /usr/bin/systemctl restart "$SERVICE"
+          }
+          # Test the Apache vhost and its certificate over loopback.
+          healthy() {
+            for attempt in {1..20}; do
+              if systemctl is-active --quiet "$SERVICE" &&
+                curl -fs --max-time 4 --resolve "${HEALTH_URL#https://}:443:127.0.0.1" "$HEALTH_URL/" |
+                grep -E '<title>[^<]*Forme[^<]*</title>' >/dev/null; then
+                return 0
+              fi
+              sleep 2
+            done
+            return 1
+          }
+          if ! activate "$PWD" || ! healthy; then
+            echo "Activation failed, restoring the previous state" >&2
+            if [[ -n "$previous" ]]; then
+              activate "$previous"
+              healthy
+            elif [[ $(readlink "$APP_DIR/current" || true) == "$PWD" ]]; then
+              sudo -n /usr/bin/systemctl stop "$SERVICE"
+              unlink "$APP_DIR/current"
+            fi
+            exit 1
+          fi
+          echo "Release $RELEASE is healthy"
+          # Prune only old CI releases, preserving the active and rollback targets.
+          ls -1dt "$APP_DIR"/releases/*/ | tail -n +6 | while read -r dir; do
+            dir=${dir%/}
+            if [[ ${dir##*/} =~ ^[a-f0-9]{40}-[0-9]+-[0-9]+$ && $dir != "$PWD" && $dir != "$previous" ]]; then
+              rm -rf -- "$dir"
+            fi
+          done
+          EOF
+
+      - name: Verify public pages
+        run: |
+          for path in / /club /spaces /faculty /corporate /members /invitation /privacy; do
+            code=$(curl -fsS --retry 3 --retry-delay 3 --max-time 15 -o "$RUNNER_TEMP/page.html" -w '%{http_code}' "$HEALTH_URL$path")
+            echo "$path $code"
+            test "$code" = 200
+            grep -Eq '<title>[^<]*Forme[^<]*</title>' "$RUNNER_TEMP/page.html"
+          done
