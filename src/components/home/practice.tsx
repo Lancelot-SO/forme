@@ -5,16 +5,40 @@ import { useEffect, useRef, useState } from "react";
 import { Cta } from "@/components/cta";
 
 const disciplines = [
-  "Reformer Pilates",
-  "Yoga",
-  "Mobility & recovery",
-  "Breathwork",
-  "The Wellness Suite",
+  {
+    name: "Reformer Pilates",
+    image: "/images/reformer-detail.jpg",
+    alt: "A reformer in oak and wine leather",
+    caption: "The reformer, in oak and wine leather.",
+  },
+  {
+    name: "Yoga",
+    image: "/images/hall.jpg",
+    alt: "The yoga hall, with the reformer room beyond",
+    caption: "The yoga hall, opening onto the reformers.",
+  },
+  {
+    name: "Mobility & recovery",
+    image: "/images/mobility.jpg",
+    alt: "Pale oak flooring in the mobility room",
+    caption: "Bolsters and cushions for slow, careful work.",
+  },
+  {
+    name: "Breathwork",
+    image: "/images/detail-3.jpg",
+    alt: "Rose cove lighting along the ceiling",
+    caption: "Under the rose cove light, at the end of the day.",
+  },
+  {
+    name: "The Wellness Suite",
+    image: "/images/suite.jpg",
+    alt: "The Wellness Suite, set for one guest",
+    caption: "The Wellness Suite, held for one guest.",
+  },
 ];
 
 const intro =
   "Every discipline is taught in a small room, at a slower pace, by faculty who come to Accra for a season at a time.";
-const caption = "The reformer, in oak and wine leather.";
 const CHANGE_EVERY_MS = 3000;
 
 export function Practice() {
@@ -57,7 +81,7 @@ export function Practice() {
         <div className="mt-5 grid gap-y-5 md:mt-[67px] md:grid-cols-[400fr_300fr] md:gap-x-[38px]">
           <div className="flex flex-col items-start">
             <ol className="w-full border-t border-line">
-              {disciplines.map((name, i) => (
+              {disciplines.map(({ name }, i) => (
                 <li key={name} className="border-b border-line">
                   <button
                     type="button"
@@ -78,19 +102,16 @@ export function Practice() {
                 </li>
               ))}
             </ol>
-            <Cta className="mt-10 max-md:hidden" />
+            <Cta label="Request a tour" className="mt-10 max-md:hidden" />
           </div>
           <figure className="flex flex-col gap-5 md:gap-3">
-            <Image
-              src="/images/reformer-detail.jpg"
-              alt="A reformer in oak and wine leather"
-              width={610}
-              height={380}
+            <PracticeImages
+              active={active}
               sizes="(min-width: 768px) 40vw, 100vw"
-              className="h-60 w-full object-cover md:aspect-[3/4] md:h-auto"
+              className="h-60 w-full md:aspect-[3/4] md:h-auto"
             />
             <figcaption className="text-[12px] font-light text-taupe">
-              {caption}
+              {disciplines[active].caption}
             </figcaption>
           </figure>
         </div>
@@ -100,7 +121,7 @@ export function Practice() {
       <div className="hidden gap-[clamp(48px,6.95vw,120px)] px-gutter-wide pb-[clamp(80px,8.1vw,140px)] pt-[clamp(96px,9.26vw,160px)] lg:flex">
         <div className="flex w-[40.3%] shrink-0 flex-col gap-6">
           <p className="eyebrow text-[10px] tracking-[0.28em] text-bronze">
-            The practice
+            01 / The practice
           </p>
           <h2 className="font-serif text-[clamp(44px,3.94vw,68px)] leading-[1.05] tracking-[-0.015em] text-wine">
             Feel the difference.
@@ -109,23 +130,20 @@ export function Practice() {
             {intro}
           </p>
           <figure className="flex flex-col gap-3.5 pl-[clamp(0px,6.95vw,120px)] pt-8">
-            <Image
-              src="/images/reformer-detail.jpg"
-              alt="A reformer in oak and wine leather"
-              width={610}
-              height={380}
+            <PracticeImages
+              active={active}
               sizes="340px"
-              className="h-[240px] w-[340px] max-w-full object-cover"
+              className="h-[240px] w-[340px] max-w-full"
             />
             <figcaption className="max-w-[300px] text-[13px] font-light leading-[1.5] text-taupe">
-              {caption}
+              {disciplines[active].caption}
             </figcaption>
           </figure>
         </div>
 
         <div className="flex flex-col items-start gap-[22px] pt-6">
           <ol className="flex flex-col gap-[22px]">
-            {disciplines.map((name, i) => {
+            {disciplines.map(({ name }, i) => {
               const isActive = i === active;
               return (
                 <li key={name}>
@@ -153,9 +171,38 @@ export function Practice() {
               );
             })}
           </ol>
-          <Cta className="mt-3" />
+          <Cta label="Request a tour" className="mt-3" />
         </div>
       </div>
     </section>
+  );
+}
+
+/** The five discipline images stacked in one frame; the active one fades in. */
+function PracticeImages({
+  active,
+  sizes,
+  className,
+}: {
+  active: number;
+  sizes: string;
+  className: string;
+}) {
+  return (
+    <div className={`relative overflow-hidden ${className}`}>
+      {disciplines.map(({ name, image, alt }, i) => (
+        <Image
+          key={name}
+          src={image}
+          alt={i === active ? alt : ""}
+          aria-hidden={i === active ? undefined : true}
+          fill
+          sizes={sizes}
+          className={`object-cover transition-opacity duration-500 motion-reduce:transition-none ${
+            i === active ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      ))}
+    </div>
   );
 }
