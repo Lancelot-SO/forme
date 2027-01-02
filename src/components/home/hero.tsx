@@ -5,25 +5,29 @@ import { LaunchStrip } from "@/components/launch-strip";
 import { routes } from "@/lib/site";
 
 const steps = [
-  { title: "Apply", body: "A short application, about five minutes." },
-  { title: "A conversation", body: "Your concierge calls within 48 hours." },
   {
-    title: "A private tour",
-    body: "By invitation, once your application is accepted.",
+    title: "Request an invitation",
+    body: "A short application and our health declaration.",
   },
+  {
+    title: "A conversation",
+    body: "Your concierge replies within two hours, by name.",
+  },
+  { title: "A private tour", body: "Once your application is accepted." },
   { title: "Your member code", body: "Book from your first day." },
 ];
 
-function MembershipCard({ className = "" }: { className?: string }) {
+/** `id` names the heading: the card is rendered twice, once per layout. */
+function MembershipCard({ id, className = "" }: { id: string; className?: string }) {
   return (
     <aside
       className={`flex flex-col gap-3.5 bg-ivory p-8 ${className}`}
-      aria-labelledby="membership-title"
+      aria-labelledby={id}
     >
       <p className="text-[12px] font-medium text-bronze">By invitation</p>
       <h2
-        id="membership-title"
-        className="font-serif text-[34px] leading-[1.1] text-wine"
+        id={id}
+        className="max-w-[332px] font-serif text-[34px] leading-[1.1] text-wine"
       >
         How membership begins.
       </h2>
@@ -38,6 +42,13 @@ function MembershipCard({ className = "" }: { className?: string }) {
           </li>
         ))}
       </ol>
+      <div className="flex flex-col gap-1.5 rounded-[4px] bg-linen p-4">
+        <p className="text-[12px] font-medium text-bronze">Founding Circle</p>
+        <p className="text-[13px] font-light text-taupe">
+          Invited personally, with no application: invitation, conversation,
+          private tour, member code.
+        </p>
+      </div>
       <Cta className="w-full" />
       <p className="text-[12px] font-light text-taupe">
         Corporate or an event?{" "}
@@ -51,6 +62,7 @@ function MembershipCard({ className = "" }: { className?: string }) {
 
 export function Hero() {
   return (
+    <>
     <section
       id="top"
       className="relative flex flex-col overflow-clip bg-umber max-lg:min-h-svh lg:h-svh lg:max-h-[1117px] lg:min-h-[860px]"
@@ -69,7 +81,7 @@ export function Hero() {
         <LaunchStrip />
       </div>
 
-      {/* Mobile and tablet: a single bottom-anchored column, no membership card */}
+      {/* Mobile and tablet: a single bottom-anchored column; the membership card follows below */}
       <div className="hero-rise relative flex flex-1 flex-col justify-end px-gutter pb-[18px] pt-[calc(var(--header-h)+72px)] md:pb-[38px] md:pt-[calc(var(--header-h)+120px)] lg:hidden">
         <p className="eyebrow text-[11px] tracking-[0.26em] text-sand">
           Forme · A private wellness club
@@ -80,13 +92,13 @@ export function Hero() {
           <em>it’s quiet.</em>
         </h1>
         <p className="mt-[clamp(40px,15.6vw,62px)] max-w-[300px] text-[15px] font-light leading-[1.6] text-ivory md:mt-[clamp(40px,9.35vw,78px)] md:max-w-[380px] md:text-[17px]">
-          For those who already understand their bodies, and want a quieter
-          room.
+          For anyone ready to invest in themselves: wherever you are in your
+          wellness journey, we meet you there.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4 md:mt-9">
           <Cta variant="ivory" />
           <p className="text-[13px] font-light text-sand max-md:hidden">
-            Private tours follow an accepted application.
+            Your concierge replies within two hours, by name.
           </p>
         </div>
         <div className="mt-7 flex items-center justify-between border-t border-ivory/30 pt-3.5 md:mt-[clamp(40px,9.35vw,78px)] md:pt-5">
@@ -118,9 +130,11 @@ export function Hero() {
 
         <div className="flex flex-col justify-between gap-10 py-6 pl-gutter pr-6">
           <p className="text-[12px] uppercase leading-[1.6] tracking-[0.04em] text-ivory">
-            For those who already understand
+            For anyone ready to invest in themselves:
             <br />
-            their bodies, and want a quieter room.
+            wherever you are in your wellness journey,
+            <br />
+            we meet you there.
           </p>
           <div>
             <p className="font-serif text-[clamp(48px,4.17vw,72px)] leading-none tracking-[-0.02em] text-ivory">
@@ -148,8 +162,18 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Membership card: desktop only, floating over the render */}
-      <MembershipCard className="hero-rise absolute right-gutter top-[calc(50%+20px)] w-[396px] -translate-y-1/2 max-lg:hidden" />
+      {/* Membership card: desktop only, floating over the render. Anchored at the
+          design's top offset, and lifted on short screens so it never runs off the hero. */}
+      <MembershipCard
+        id="membership-title"
+        className="hero-rise absolute right-gutter top-[min(max(27.6%,calc(var(--header-h)_+_52px)),calc(100%_-_660px))] w-[396px] max-lg:hidden"
+      />
     </section>
+
+    {/* Mobile and tablet: the membership card follows the hero as its own block */}
+    <div className="px-gutter pb-6 pt-10 md:pb-12 md:pt-16 lg:hidden">
+      <MembershipCard id="membership-title-compact" className="border border-line" />
+    </div>
+    </>
   );
 }

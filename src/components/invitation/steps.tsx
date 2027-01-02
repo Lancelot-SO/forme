@@ -1,28 +1,27 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useId } from "react";
 import {
-  CheckRow,
   Chip,
   ChoiceCard,
   GroupLegend,
   SelectField,
   TextField,
+  TickRow,
   YesNo,
 } from "@/components/invitation/fields";
 import {
+  consents,
+  declarations,
   disciplineOptions,
   experienceOptions,
   healthQuestions,
   heardFromOptions,
-  membershipOptions,
   nationalityOptions,
   timeOptions,
 } from "@/lib/invitation";
 import type { HealthAnswer, InvitationValues } from "@/lib/invitation";
-import { routes } from "@/lib/site";
 
 export type StepProps = {
   values: InvitationValues;
@@ -188,12 +187,30 @@ export function PracticeStep({ values, set }: StepProps) {
   );
 }
 
+/** Sand note with the lock: who can see what the applicant is about to share. */
+function PrivacyBanner({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex items-center gap-3 bg-sand px-4 py-3.5 text-[13px] font-light leading-[1.5] text-wine lg:gap-3.5 lg:px-5 lg:py-4 lg:leading-[normal]">
+      <Image
+        src="/icons/invitation-lock.svg"
+        alt=""
+        width={18}
+        height={18}
+        className="shrink-0"
+      />
+      {children}
+    </p>
+  );
+}
+
 function HealthRow({
+  number,
   name,
   label,
   value,
   onChange,
 }: {
+  number: number;
   name: string;
   label: string;
   value: HealthAnswer;
@@ -202,16 +219,18 @@ function HealthRow({
   const detailsId = useId();
   return (
     <div className="flex flex-col gap-2.5 border-b border-line py-4 lg:gap-3">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 lg:gap-8">
         <span
           aria-hidden
-          className="text-[15px] leading-[normal] text-wine lg:text-[16px] lg:text-ink"
+          className="flex gap-2 text-[15px] leading-[normal] text-wine lg:max-w-[680px] lg:text-[16px] lg:text-ink"
         >
-          {label}
+          <span className="min-w-[1.25em] shrink-0">{number}.</span>
+          <span>{label}</span>
         </span>
         <YesNo
           name={name}
-          legend={label}
+          legend={`${number}. ${label}`}
+          required
           value={value.answer}
           onValueChange={(answer) => onChange({ ...value, answer })}
         />
@@ -219,7 +238,7 @@ function HealthRow({
       {value.answer === "yes" && (
         <>
           <label htmlFor={detailsId} className="sr-only">
-            {label}: anything you’d like us to know (optional)
+            {label} Details (optional)
           </label>
           <input
             id={detailsId}
@@ -229,7 +248,7 @@ function HealthRow({
             onChange={(event) =>
               onChange({ ...value, details: event.target.value })
             }
-            placeholder="Tell us a little more, if you wish"
+            placeholder="Tell us a little more"
             className="w-full rounded-none lg:max-w-[700px] bg-transparent text-[14px] font-light leading-[normal] text-taupe outline-none placeholder:text-[#b5a898] focus-visible:shadow-[0_1px_0_0_var(--color-wine)]"
           />
         </>
@@ -241,20 +260,14 @@ function HealthRow({
 export function HealthStep({ values, set }: StepProps) {
   return (
     <div className="flex flex-col">
-      <p className="flex items-center gap-3 bg-sand px-4 py-3.5 text-[13px] font-light leading-[1.5] text-wine lg:mb-5 lg:gap-3.5 lg:px-5 lg:py-4 lg:leading-[normal]">
-        <Image
-          src="/icons/invitation-lock.svg"
-          alt=""
-          width={18}
-          height={18}
-          className="shrink-0"
-        />
-        Seen only by our concierge and the instructors you book with. Never by
-        other members. Stored encrypted.
-      </p>
-      {healthQuestions.map((question) => (
+      <PrivacyBanner>
+        Seen only by your instructors, the general manager and, in an
+        emergency, first-aid staff. Stored encrypted.
+      </PrivacyBanner>
+      {healthQuestions.map((question, index) => (
         <HealthRow
           key={question.key}
+          number={index + 1}
           name={question.key}
           label={question.label}
           value={values.health[question.key]}
@@ -263,71 +276,148 @@ export function HealthStep({ values, set }: StepProps) {
           }
         />
       ))}
+      <TextField
+        className="mt-6"
+        label="Your doctor · optional"
+        name="doctor"
+        autoComplete="off"
+        placeholder="e.g. name, clinic and phone number"
+        value={values.doctor}
+        onValueChange={(value) => set("doctor", value)}
+      />
     </div>
   );
 }
 
-export function MembershipStep({ values, set }: StepProps) {
-  return (
-    <div className="flex flex-col gap-6 md:gap-8 lg:gap-[clamp(40px,8svh,90px)]">
-      <fieldset>
-        <legend className="sr-only">Membership type</legend>
-        <div className="grid gap-3 md:grid-cols-3 lg:gap-4">
-          {membershipOptions.map((option) => (
-            <ChoiceCard
-              key={option.value}
-              marker
-              name="membership"
-              required
-              value={option.value}
-              title={option.title}
-              body={option.body}
-              checked={values.membership === option.value}
-              onSelect={(value) => set("membership", value)}
-            />
-          ))}
-        </div>
-      </fieldset>
+const phonePattern = "[+0-9 ()\\-]{7,20}";
 
+export function EmergencyStep({ values, set }: StepProps) {
+  return (
+    <div className="flex flex-col gap-6 md:gap-7">
+      <TextField
+        label="Name"
+        name="emergencyName"
+        autoComplete="off"
+        required
+        placeholder="Their full name"
+        value={values.emergencyName}
+        onValueChange={(value) => set("emergencyName", value)}
+      />
+      <TextField
+        label="Relationship to you"
+        name="emergencyRelationship"
+        autoComplete="off"
+        required
+        placeholder="e.g. husband, sister, friend"
+        value={values.emergencyRelationship}
+        onValueChange={(value) => set("emergencyRelationship", value)}
+      />
+      <TextField
+        label="Phone number"
+        name="emergencyPhone"
+        type="tel"
+        inputMode="tel"
+        autoComplete="off"
+        required
+        pattern={phonePattern}
+        title="A phone number, including the country code"
+        placeholder="+233 24 000 0000"
+        value={values.emergencyPhone}
+        onValueChange={(value) => set("emergencyPhone", value)}
+      />
+      <TextField
+        label="Second phone number · optional"
+        name="emergencyPhone2"
+        type="tel"
+        inputMode="tel"
+        autoComplete="off"
+        pattern={phonePattern}
+        title="A phone number, including the country code"
+        placeholder="e.g. +233 20 000 0000"
+        value={values.emergencyPhone2}
+        onValueChange={(value) => set("emergencyPhone2", value)}
+      />
+    </div>
+  );
+}
+
+export function DeclarationStep({ values, set }: StepProps) {
+  return (
+    <fieldset className="flex flex-col">
+      <legend className="sr-only">Statements to confirm</legend>
+      {declarations.map((item, index) => (
+        <TickRow
+          key={item.key}
+          name={`declaration-${item.key}`}
+          required
+          title={`${index + 1}. ${item.title}`}
+          checked={values.declarations[item.key]}
+          onCheckedChange={(checked) =>
+            set("declarations", { ...values.declarations, [item.key]: checked })
+          }
+        >
+          {item.body}
+        </TickRow>
+      ))}
+    </fieldset>
+  );
+}
+
+const today = () =>
+  new Date().toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+export function ConsentStep({ values, set }: StepProps) {
+  return (
+    <div className="flex flex-col">
+      <PrivacyBanner>
+        Only your instructors, the general manager and, in an emergency,
+        first-aid staff can see your health answers. Never shared, sold or used
+        for marketing.
+      </PrivacyBanner>
+      <p className="pb-2 pt-4 text-[14px] font-light leading-[1.5] text-taupe">
+        You can ask to see, correct or delete your information at any time
+        through the concierge.
+      </p>
       <fieldset className="flex flex-col">
-        <legend className="sr-only">Agreements and preferences</legend>
-        <CheckRow
-          name="agreeTerms"
-          required
-          checked={values.agreeTerms}
-          onCheckedChange={(checked) => set("agreeTerms", checked)}
-        >
-          I agree to the Terms of membership and the{" "}
-          <Link href={routes.privacy} className="hover:underline">
-            Privacy notice
-          </Link>
-          .
-        </CheckRow>
-        <CheckRow
-          name="consentHealth"
-          required
-          checked={values.consentHealth}
-          onCheckedChange={(checked) => set("consentHealth", checked)}
-        >
-          I consent to Forme holding the health information I shared, to keep
-          my sessions safe.
-        </CheckRow>
-        <CheckRow
-          name="newsletter"
-          checked={values.newsletter}
-          onCheckedChange={(checked) => set("newsletter", checked)}
-        >
-          I’d like to hear about faculty residencies and members’ events.
-        </CheckRow>
-        <CheckRow
-          name="discreet"
-          checked={values.discreet}
-          onCheckedChange={(checked) => set("discreet", checked)}
-        >
-          Keep my membership discreet: use an alias, and show “Forme” in my
-          calendar.
-        </CheckRow>
+        <legend className="sr-only">Consents</legend>
+        {consents.map((item) => (
+          <TickRow
+            key={item.key}
+            name={`consent-${item.key}`}
+            required
+            checked={values.consents[item.key]}
+            onCheckedChange={(checked) =>
+              set("consents", { ...values.consents, [item.key]: checked })
+            }
+          >
+            {item.label}
+          </TickRow>
+        ))}
       </fieldset>
+      <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_200px] md:gap-8">
+        <TextField
+          label="Signed (type your full name)"
+          name="signature"
+          autoComplete="name"
+          required
+          placeholder="Your full name"
+          value={values.signature}
+          onValueChange={(value) => set("signature", value)}
+        />
+        {/* The date is today's: shown for the record, not editable. */}
+        <TextField
+          label="Date"
+          name="signedOn"
+          readOnly
+          tabIndex={-1}
+          value={today()}
+          onValueChange={() => {}}
+        />
+      </div>
     </div>
   );
 }
@@ -335,7 +425,7 @@ export function MembershipStep({ values, set }: StepProps) {
 const nextSteps = [
   {
     title: "A conversation",
-    body: "Your concierge calls or messages on WhatsApp, at a time that suits you.",
+    body: "A personal reply on WhatsApp within two hours in opening hours, then a call at a time that suits you.",
   },
   {
     title: "A private tour",

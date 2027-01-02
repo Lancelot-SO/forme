@@ -1,10 +1,9 @@
 import { Arranged } from "@/components/home/arranged";
 import { Entrance } from "@/components/home/entrance";
 import { Facts } from "@/components/home/facts";
-import { FacultyBoard } from "@/components/home/faculty-board";
-import { Founder } from "@/components/home/founder";
 import { Hero } from "@/components/home/hero";
 import { Practice } from "@/components/home/practice";
+import { Teachers } from "@/components/home/teachers";
 import { WalkTheHouse } from "@/components/home/walk-the-house";
 
 export default function HomePage() {
@@ -15,9 +14,8 @@ export default function HomePage() {
       <Facts />
       <Practice />
       <WalkTheHouse />
-      <FacultyBoard />
+      <Teachers />
       <Arranged />
-      <Founder />
     </>
   );
 }

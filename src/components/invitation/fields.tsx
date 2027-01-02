@@ -235,10 +235,11 @@ type YesNoProps = {
   legend: string;
   value: "" | "no" | "yes";
   onValueChange: (value: "no" | "yes") => void;
+  required?: boolean;
 };
 
 /** No / Yes segmented pill. Nothing is selected until the applicant answers. */
-export function YesNo({ name, legend, value, onValueChange }: YesNoProps) {
+export function YesNo({ name, legend, value, onValueChange, required }: YesNoProps) {
   return (
     <fieldset className="flex shrink-0 rounded-full border border-line">
       <legend className="sr-only">{legend}</legend>
@@ -254,6 +255,7 @@ export function YesNo({ name, legend, value, onValueChange }: YesNoProps) {
             name={name}
             value={option}
             checked={value === option}
+            required={required}
             onChange={() => onValueChange(option)}
             className="sr-only"
           />
@@ -264,28 +266,31 @@ export function YesNo({ name, legend, value, onValueChange }: YesNoProps) {
   );
 }
 
-type CheckRowProps = {
+type TickRowProps = {
   name: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   required?: boolean;
+  /** Optional bold first line, above the statement. */
+  title?: string;
   children: ReactNode;
 };
 
-/** Ruled row with a square checkbox, used for the agreements. */
-export function CheckRow({
+/** Ruled row with a rounded checkbox and a statement to confirm. */
+export function TickRow({
   name,
   checked,
   onCheckedChange,
   required,
+  title,
   children,
-}: CheckRowProps) {
+}: TickRowProps) {
   const id = useId();
   return (
-    <div className="flex items-start gap-3 border-b border-line py-3.5 lg:items-center lg:gap-3.5 lg:py-4">
+    <div className="flex items-start gap-4 border-b border-line py-3.5">
       <span
-        className={`relative mt-px size-[18px] shrink-0 border lg:mt-0 ${
-          checked ? "border-wine bg-wine" : "border-taupe bg-white"
+        className={`relative flex size-5 shrink-0 items-center justify-center rounded-[4px] border-[1.2px] border-wine ${
+          checked ? "bg-wine" : ""
         } ${focusRing}`}
       >
         <input
@@ -299,46 +304,49 @@ export function CheckRow({
         />
         {checked && (
           <Image
-            src="/icons/invitation-checkbox-check.svg"
+            src="/icons/invitation-tick.svg"
             alt=""
-            width={14}
-            height={14}
-            className="pointer-events-none absolute left-px top-px"
+            width={12}
+            height={12}
+            className="pointer-events-none"
           />
         )}
       </span>
       <label
         htmlFor={id}
-        className="flex-1 cursor-pointer text-[14px] leading-[1.5] text-wine lg:leading-[normal] lg:text-ink"
+        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 text-[14px]"
       >
-        {children}
-        {/* Mobile and tablet mark required rows inline; desktop uses the tag on the right. */}
-        {required && (
-          <span className="whitespace-pre lg:hidden">{"  (required)"}</span>
+        {title && (
+          <span className="font-medium leading-[normal] text-ink">{title}</span>
         )}
+        <span className="font-light leading-[21px] text-umber">{children}</span>
       </label>
-      {required && (
-        <span className="eyebrow hidden shrink-0 text-[9px] tracking-[0.22em] text-taupe lg:block">
-          Required
-        </span>
-      )}
     </div>
   );
 }
 
-/** Submit button styled to match the shared <Cta /> link. */
+/**
+ * Submit button styled to match the shared <Cta /> link. `locked` is the
+ * pale, inert state shown until the step's conditions are met.
+ */
 export function PrimaryButton({
   label,
   disabled,
+  locked,
 }: {
   label: string;
   disabled?: boolean;
+  locked?: boolean;
 }) {
   return (
     <button
       type="submit"
-      disabled={disabled}
-      className="group inline-flex cursor-pointer items-center bg-wine px-7 py-[18px] text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:cursor-wait disabled:opacity-70"
+      disabled={disabled || locked}
+      className={`group inline-flex items-center px-7 py-[18px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine ${
+        locked
+          ? "cursor-not-allowed bg-linen text-taupe shadow-[inset_0_0_0_1px_var(--color-line)]"
+          : "cursor-pointer bg-wine text-ivory disabled:cursor-wait disabled:opacity-70"
+      }`}
     >
       <span className="eyebrow whitespace-nowrap text-[11px] tracking-[0.24em]">
         {label}

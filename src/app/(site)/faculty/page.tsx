@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { FacultyHero } from "@/components/faculty/faculty-hero";
-import { FacultyIndex } from "@/components/faculty/faculty-index";
+import { Disciplines } from "@/components/faculty/disciplines";
 
 export const metadata: Metadata = {
   title: "Faculty",
   description:
-    "International expertise, in residence: teachers from London, Dubai, Copenhagen and Lisbon, at Forme for a season.",
+    "Our teachers: world-class instructors in residence, alongside Accra’s very own exceptional trainers.",
 };
 
 export default function FacultyPage() {
   return (
     <>
       <FacultyHero />
-      <FacultyIndex />
+      <Disciplines />
     </>
   );
 }

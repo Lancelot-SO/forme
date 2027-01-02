@@ -2,27 +2,29 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType, FormEvent } from "react";
 import { Cta } from "@/components/cta";
 import { PrimaryButton } from "@/components/invitation/fields";
 import { SidePanel } from "@/components/invitation/side-panel";
 import {
   AboutYouStep,
+  ConsentStep,
+  DeclarationStep,
+  EmergencyStep,
   HealthStep,
-  MembershipStep,
   PracticeStep,
   SubmittedDetails,
 } from "@/components/invitation/steps";
+import type { StepProps } from "@/components/invitation/steps";
 import {
+  declarations,
   initialInvitationValues,
-  invitationSteps,
+  stepsFor,
   submitApplication,
 } from "@/lib/invitation";
-import type { InvitationValues } from "@/lib/invitation";
+import type { InvitationStepKey, InvitationValues } from "@/lib/invitation";
 import { routes } from "@/lib/site";
-
-const SUBMITTED = invitationSteps.length;
 
 // TODO: wire up once applications can be saved server-side. Nothing is stored
 // yet, so this control is inert for now.
@@ -37,13 +39,23 @@ function SaveLater({ className = "" }: { className?: string }) {
     </button>
   );
 }
-const stepBodies = [AboutYouStep, PracticeStep, HealthStep, MembershipStep];
+const stepBodies: Record<InvitationStepKey, ComponentType<StepProps>> = {
+  about: AboutYouStep,
+  practice: PracticeStep,
+  health: HealthStep,
+  emergency: EmergencyStep,
+  declaration: DeclarationStep,
+  consent: ConsentStep,
+};
 
 /**
- * The membership application: four form steps and a confirmation, held in
+ * The membership application: six form steps and a confirmation, held in
  * client state so answers survive going back. Nothing is persisted anywhere.
+ * `founding` is the Founding Circle link, which skips "Your practice".
  */
-export function InvitationFlow() {
+export function InvitationFlow({ founding = false }: { founding?: boolean }) {
+  const steps = useMemo(() => stepsFor(founding), [founding]);
+  const SUBMITTED = steps.length;
   const [step, setStep] = useState(0);
   const [values, setValues] = useState(initialInvitationValues);
   const [pending, setPending] = useState(false);
@@ -87,11 +99,16 @@ export function InvitationFlow() {
   }
 
   const submitted = step === SUBMITTED;
-  const StepBody = stepBodies[step];
+  const current = submitted ? undefined : steps[step];
+  const StepBody = current ? stepBodies[current.key] : undefined;
+
+  // The declaration only moves on once every statement is ticked.
+  const ticked = declarations.filter((item) => values.declarations[item.key]).length;
+  const locked = current?.key === "declaration" && ticked < declarations.length;
 
   return (
     <div className="grid bg-ivory lg:min-h-svh lg:grid-cols-[minmax(0,640fr)_minmax(0,1088fr)]">
-      <SidePanel step={step} />
+      <SidePanel steps={steps} step={step} />
 
       <main className="flex min-w-0 flex-col px-gutter-wide pb-10 pt-5 md:pb-16 md:pt-10 lg:min-h-svh lg:pb-[58px] lg:pt-14">
         {/* Mobile has no photo band: the wordmark sits above the step label. */}
@@ -112,17 +129,17 @@ export function InvitationFlow() {
               <>
                 Step {step + 1} of {SUBMITTED}
                 {/* Mobile and tablet name the step here; desktop shows it in the side panel. */}
-                <span className="lg:hidden"> · {invitationSteps[step].label}</span>
+                <span className="lg:hidden"> · {current?.label}</span>
               </>
             )}
           </p>
           {!submitted && <SaveLater className="max-md:hidden" />}
         </div>
-        <div aria-hidden className="mt-5 grid grid-cols-4 gap-1.5 md:mt-6 lg:mt-[23px] lg:gap-2">
-          {invitationSteps.map((item, index) => (
+        <div aria-hidden className="mt-5 flex gap-1.5 md:mt-6 lg:mt-[23px] lg:gap-2">
+          {steps.map((item, index) => (
             <span
-              key={item.label}
-              className={`h-0.5 ${index <= step ? "bg-wine" : "bg-line"}`}
+              key={item.key}
+              className={`h-0.5 flex-1 ${index <= step ? "bg-wine" : "bg-line"}`}
             />
           ))}
         </div>
@@ -140,7 +157,7 @@ export function InvitationFlow() {
               Thank you, {values.preferredName.trim()}.
             </h1>
             <p className="mt-5 text-[18px] font-light leading-[1.5] text-ink md:mt-6 md:text-[clamp(18px,2.64vw,22px)] lg:mt-[13px] lg:max-w-[620px] lg:text-[clamp(18px,1.27vw,22px)]">
-              Our concierge will be in touch within 48 hours.
+              Your concierge replies within two hours, by name.
             </p>
 
             <SubmittedDetails />
@@ -152,24 +169,24 @@ export function InvitationFlow() {
               <Cta label="Back to forme" href={routes.home} className="self-end" />
             </div>
           </div>
-        ) : (
+        ) : current && StepBody ? (
           <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
             <h1
               ref={headingRef}
               tabIndex={-1}
               className="mt-11 font-serif text-[clamp(32px,10.18vw,40px)] leading-[normal] tracking-[-0.015em] text-wine outline-none md:mt-[60px] md:text-[clamp(34px,6.72vw,56px)] lg:mt-[clamp(40px,7.3svh,82px)] lg:text-[clamp(38px,3.24vw,56px)]"
             >
-              {invitationSteps[step].title}
+              {current.title}
             </h1>
-            <p className="mt-5 max-w-[560px] text-[15px] font-light leading-[1.65] text-taupe md:mt-6 lg:mt-[7px] lg:max-w-[620px]">
-              {invitationSteps[step].intro}
+            <p className="mt-5 max-w-[560px] text-[15px] font-light leading-[1.65] text-taupe md:mt-6 lg:mt-[7px] lg:max-w-[700px]">
+              {current.intro}
             </p>
 
             <div
               className={
-                step === 2
-                  ? "mt-5 md:mt-6 lg:mt-[clamp(32px,4.7svh,53px)]"
-                  : "mt-5 md:mt-6 lg:mt-[clamp(36px,6.5svh,73px)]"
+                current.key === "about" || current.key === "practice"
+                  ? "mt-5 md:mt-6 lg:mt-[clamp(36px,6.5svh,73px)]"
+                  : "mt-5 md:mt-6 lg:mt-7"
               }
             >
               <StepBody values={values} set={set} />
@@ -199,13 +216,21 @@ export function InvitationFlow() {
               ) : (
                 <span />
               )}
-              <PrimaryButton
-                label={step === SUBMITTED - 1 ? "Submit request" : "Continue"}
-                disabled={pending}
-              />
+              <div className="flex items-center gap-4">
+                {current.key === "declaration" && (
+                  <p aria-live="polite" className="text-[13px] leading-[normal] text-taupe">
+                    {ticked} of {declarations.length} ticked
+                  </p>
+                )}
+                <PrimaryButton
+                  label={step === SUBMITTED - 1 ? "Submit my request" : "Continue"}
+                  disabled={pending}
+                  locked={locked}
+                />
+              </div>
             </div>
           </form>
-        )}
+        ) : null}
       </main>
     </div>
   );
