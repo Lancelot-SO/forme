@@ -13,13 +13,13 @@ export function LaunchStrip() {
   return (
     <div className="absolute inset-x-0 top-header z-10 flex min-h-12 items-center gap-4 lg:min-h-10 bg-sand px-gutter py-3 text-wine">
       <p className="text-[12px] leading-tight md:hidden">
-        Opening January 2027 · Applications open
+        Opening January 2027 · Invitations open
       </p>
       <p className="font-serif text-[15px] italic leading-none max-md:hidden">
         Opening
       </p>
       <p className="text-[13px] leading-tight max-md:hidden">
-        January 2027 · Applications for founding membership are open
+        January 2027 · Requests for invitation are open
       </p>
       <span className="flex-1" />
       <Link

@@ -149,7 +149,7 @@ export function WalkTheHouse() {
                 />
               )}
               <div className="absolute inset-0 bg-umber/22" />
-              <p className="absolute bottom-[-0.28em] left-[5.33cqw] font-serif text-[21.33cqw] md:left-[4.3cqw] md:text-[21.43cqw] leading-none tracking-[-0.03em] text-ivory whitespace-nowrap">
+              <p className="absolute bottom-[4cqw] left-[5.33cqw] font-serif text-[21.33cqw] leading-none tracking-[-0.03em] text-ivory whitespace-nowrap md:bottom-[3.2cqw] md:left-[4.3cqw] md:text-[21.43cqw]">
                 {room.name}
               </p>
             </Link>
@@ -223,8 +223,8 @@ export function WalkTheHouse() {
               {room.caption}
             </p>
             <p
-              className="absolute bottom-[-0.28em] left-14 font-serif leading-none tracking-[-0.04em] text-ivory whitespace-nowrap"
-              style={{ fontSize: u(260) }}
+              className="absolute left-14 font-serif leading-none tracking-[-0.04em] text-ivory whitespace-nowrap"
+              style={{ fontSize: `min(${u(220)}, 20vw)`, bottom: u(42) }}
             >
               {room.name}
             </p>
@@ -247,7 +247,7 @@ export function WalkTheHouse() {
             href={routes.spaces}
             className="mt-7 self-start text-[15px] text-cream underline underline-offset-4"
           >
-            Or walk all six rooms&nbsp;&nbsp;→
+            Or walk the house&nbsp;&nbsp;→
           </Link>
         </div>
       </div>

@@ -1,15 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
-import { invitationSteps } from "@/lib/invitation";
+import { stepNumeral } from "@/lib/invitation";
+import type { InvitationStep } from "@/lib/invitation";
 import { routes } from "@/lib/site";
 
 /**
  * Mobile: not shown (the form carries its own wordmark).
  * Tablet: a 300px photo band with the wordmark and headline.
  * Desktop: the dark left panel, which adds the eyebrow, step indicator and note.
- * `step` 4 means submitted.
+ * `step` equal to `steps.length` means submitted.
  */
-export function SidePanel({ step }: { step: number }) {
+export function SidePanel({
+  steps,
+  step,
+}: {
+  steps: readonly InvitationStep[];
+  step: number;
+}) {
   return (
     <aside className="relative hidden h-[clamp(220px,36vw,300px)] flex-col overflow-clip bg-umber px-gutter pb-[clamp(28px,5.6vw,47px)] pt-7 md:flex lg:sticky lg:top-0 lg:h-svh lg:pb-[clamp(32px,6.7svh,75px)] lg:pt-11">
       <Image
@@ -29,7 +36,7 @@ export function SidePanel({ step }: { step: number }) {
         forme
       </Link>
 
-      <p className="eyebrow relative hidden text-[10px] tracking-[0.3em] text-sand lg:mt-[clamp(40px,13.2svh,148px)] lg:block">
+      <p className="eyebrow relative hidden text-[10px] tracking-[0.3em] text-sand lg:mt-[clamp(24px,calc(26svh_-_142px),148px)] lg:block">
         Request an invitation
       </p>
       <p className="relative mt-auto font-serif text-[clamp(28px,5.28vw,44px)] leading-[1.1] tracking-[-0.01em] text-ivory lg:mt-[19px] lg:text-[clamp(30px,2.66vw,46px)]">
@@ -40,21 +47,21 @@ export function SidePanel({ step }: { step: number }) {
 
       <ol
         aria-label="Application steps"
-        className="relative mt-[clamp(32px,13.1svh,147px)] hidden flex-col lg:flex"
+        className="relative mt-[clamp(24px,7.8svh,87px)] hidden flex-col lg:flex"
       >
-        {invitationSteps.map((item, index) => {
+        {steps.map((item, index) => {
           const current = index === step;
           const done = index < step;
           return (
             <li
-              key={item.label}
+              key={item.key}
               aria-current={current ? "step" : undefined}
-              className={`flex items-center gap-5 border-t border-ivory/20 py-[18px] text-ivory ${
+              className={`flex items-center gap-5 border-t border-ivory/20 py-[clamp(10px,1.61svh,18px)] text-ivory ${
                 current || done ? "" : "opacity-55"
               }`}
             >
               <span className="w-9 shrink-0 font-serif text-[18px] italic leading-[normal]">
-                {item.numeral}
+                {stepNumeral(index)}
               </span>
               <span
                 className={`text-[16px] leading-[normal] ${

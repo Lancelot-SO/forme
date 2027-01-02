@@ -179,7 +179,8 @@ export function HouseWalk() {
             house.
           </h1>
           <p className="relative mt-[calc(var(--u)*25)] max-w-[504px] text-[14px] font-light leading-[1.6] text-cream md:text-[16px] lg:mt-[calc(var(--u)*50)] lg:max-w-[420px] lg:leading-[1.65]">
-            Six rooms, in the order you’d walk them.{" "}
+            Three rooms to train in, and the spaces around them, in the order
+            you’d walk them.{" "}
             <span className="lg:hidden">Swipe to walk through.</span>
             <span className="hidden lg:inline">Drag or scroll sideways.</span>
           </p>
@@ -248,7 +249,7 @@ export function HouseWalk() {
                 )}
               </div>
 
-              <h2 className="absolute bottom-[-0.3em] left-[calc(var(--u)*18)] whitespace-nowrap font-serif text-[length:calc(var(--u)*92)] leading-none tracking-[-0.04em] text-ivory md:left-[max(calc(var(--u)*42),18px)] md:text-[length:calc(var(--u)*170)] lg:left-[max(calc(var(--u)*70),18px)] lg:text-[length:calc(var(--u)*260)] lg:tracking-[-0.05em]">
+              <h2 className="absolute bottom-[calc(var(--u)*13)] left-[calc(var(--u)*18)] whitespace-nowrap font-serif text-[length:min(calc(var(--u)*72),19vw)] leading-none tracking-[-0.04em] text-ivory md:bottom-[calc(var(--u)*31)] md:left-[max(calc(var(--u)*42),18px)] md:text-[length:min(calc(var(--u)*146),19vw)] lg:bottom-[calc(var(--u)*52)] lg:left-[max(calc(var(--u)*70),18px)] lg:text-[length:min(calc(var(--u)*207),14.5vw)] lg:tracking-[-0.05em]">
                 {room.name}
               </h2>
             </article>
